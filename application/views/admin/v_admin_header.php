@@ -41,22 +41,46 @@
           foreach ((array) $awalan as $a) { if (strpos(uri_string(), $a) === 0) return ' is-aktif'; }
           return '';
         };
-        $grup = function ($judul, array $isi, $awalan) use ($aktif) {
-          echo '<details class="panel-grup' . $aktif($awalan) . '"><summary>' . $judul . '</summary><div class="panel-grup-isi">';
-          foreach ($isi as $url => $label) { echo '<a href="' . site_url($url) . '">' . $label . '</a>'; }
-          echo '</div></details>';
+        /* Tanda merah: jumlah hal yang menunggu tindakan admin (Antrian_model).
+           Kunci $antrian = url menu; grup menampilkan totalnya. */
+        $antrian = array();
+        if ($me['role'] === 'admin') {
+          $ci_antrian = get_instance();
+          $ci_antrian->load->model('antrian_model');
+          $antrian = $ci_antrian->antrian_model->admin();
+        }
+        $tanda = function ($n, $judul = '') {
+          return $n > 0 ? ' <span class="panel-tanda" title="' . html_escape($judul) . '">' . ($n > 99 ? '99+' : (int) $n) . '</span>' : '';
+        };
+        $grup = function ($judul, array $isi, $awalan) use ($aktif, $antrian, $tanda) {
+          /* Item boleh berupa url => label, atau url-asli => array(label, url-antrian)
+             bila halamannya perlu disaring ke yang menunggu saja. */
+          $total = 0; $baris = '';
+          foreach ($isi as $url => $label) {
+            $kunci = $url;
+            if (is_array($label)) { list($label, $kunci) = $label; }
+            $n = isset($antrian[$kunci]) ? $antrian[$kunci] : 0;
+            // Ada yang menunggu -> tautan langsung ke daftar yang tersaring.
+            if ($n > 0) { $url = $kunci; }
+            $total += $n;
+            $baris .= '<a href="' . site_url($url) . '">' . $label . $tanda($n, $n . ' menunggu') . '</a>';
+          }
+          echo '<details class="panel-grup' . $aktif($awalan) . '"><summary>' . $judul . $tanda($total, $total . ' hal menunggu tindakan') . '</summary><div class="panel-grup-isi">' . $baris . '</div></details>';
         };
       ?>
       <div class="panel-links">
         <?php if ($me['role'] === 'admin'): ?>
           <a href="<?= site_url('admin') ?>" class="<?= trim($aktif(array('admin/dashboard'))) ?>">Ringkasan</a>
-          <?php $grup('Toko', array('admin/stores' => 'Daftar toko', 'admin/verifikasi' => 'Verifikasi legalitas',
+          <?php $grup('Toko', array('admin/stores' => array('Daftar toko', 'admin/stores?status=menunggu'), 'admin/verifikasi' => 'Verifikasi legalitas',
                                     'admin/pendamping' => 'Pendamping', 'pendamping' => 'Panel pendamping', 'admin/peta' => 'Peta sebaran'),
                       array('admin/stores', 'admin/verifikasi', 'admin/pendamping', 'admin/peta')); ?>
-          <?php $grup('Katalog', array('admin/categories' => 'Kategori', 'admin/moderasi' => 'Moderasi produk',
-                                       'admin/moderasi/ulasan' => 'Moderasi ulasan', 'admin/banner' => 'Banner & promo'),
+          <?php $grup('Katalog', array('admin/categories' => 'Kategori',
+                                       'admin/moderasi' => array('Moderasi produk', 'admin/moderasi?saring=dilaporkan'),
+                                       'admin/moderasi/ulasan' => array('Moderasi ulasan', 'admin/moderasi/ulasan?saring=dilaporkan'), 'admin/banner' => 'Banner & promo'),
                       array('admin/categories', 'admin/moderasi', 'admin/banner')); ?>
-          <?php $grup('Transaksi', array('admin/keuangan' => 'Keuangan & pencairan', 'admin/sengketa' => 'Pusat sengketa',
+          <?php $grup('Transaksi', array('admin/keuangan' => 'Keuangan & pencairan',
+                                         'admin/keuangan/refund' => array('Pengembalian dana', 'admin/keuangan/refund?status=disetujui'),
+                                         'admin/sengketa' => 'Pusat sengketa',
                                          'admin/voucher' => 'Voucher platform'),
                       array('admin/keuangan', 'admin/sengketa', 'admin/voucher')); ?>
           <a href="<?= site_url('admin/analitik') ?>" class="<?= trim($aktif('admin/analitik')) ?>">Analitik</a>
