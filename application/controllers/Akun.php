@@ -405,13 +405,7 @@ class Akun extends Member_Controller
            dan angkanya masuk akal; titik kosong/rusak disimpan NULL, supaya
            halaman tidak menampilkan titik yang salah. */
         if ($this->db->field_exists('latitude', 'users')) {
-            $lat = trim((string) $this->input->post('latitude'));
-            $lng = trim((string) $this->input->post('longitude'));
-            $ok  = is_numeric($lat) && is_numeric($lng)
-                && abs((float) $lat) <= 90 && abs((float) $lng) <= 180
-                && ((float) $lat != 0 || (float) $lng != 0);
-            $u['latitude']  = $ok ? round((float) $lat, 7) : NULL;
-            $u['longitude'] = $ok ? round((float) $lng, 7) : NULL;
+            $u = array_merge($u, array('latitude' => NULL, 'longitude' => NULL), $this->koordinat_post());
         }
 
         // Wilayah opsional, tapi kalau diisi harus kecamatan yang benar-benar ada.
@@ -524,7 +518,7 @@ class Akun extends Member_Controller
                     'province_id' => (int) $w['province_id'],
                     'regency_id'  => (int) $w['regency_id'],
                     'district_id' => (int) $w['district_id'],
-                ));
+                ) + $this->koordinat_post());
 
                 if (! $id) {
                     /* Lolos pengecekan tapi ditolak database: nama baru saja
@@ -569,6 +563,19 @@ class Akun extends Member_Controller
         );
         $data['pages'] = 'akun/v_buka_toko';
         $this->load->view('index', $data);
+    }
+
+    /** latitude/longitude dari form peta; array kosong kalau tidak ada/tidak masuk akal. */
+    protected function koordinat_post()
+    {
+        $lat = trim((string) $this->input->post('latitude'));
+        $lng = trim((string) $this->input->post('longitude'));
+        if ( ! is_numeric($lat) || ! is_numeric($lng)
+            || abs((float) $lat) > 90 || abs((float) $lng) > 180
+            || ((float) $lat == 0 && (float) $lng == 0)) {
+            return array();
+        }
+        return array('latitude' => round((float) $lat, 7), 'longitude' => round((float) $lng, 7));
     }
 
     /** WAJIB public - dipanggil form_validation dari luar kelas. */
