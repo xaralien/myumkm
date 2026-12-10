@@ -131,7 +131,11 @@
     if (typeof window.setWilayah !== 'function' || !window.REGION_URLS) { return; }
 
     var q = new URLSearchParams({
-      provinsi:  [a.state, a.region].filter(Boolean).join('|'),
+      // Kode ISO provinsi (mis. "ID-JK") selalu dikirim OSM apa pun ejaan
+      // namanya - jadi dipakai server lebih dulu daripada nama.
+      iso:       a['ISO3166-2-lvl4'] || '',
+      // a.region SENGAJA tidak dikirim: isinya pulau ("Jawa"), bukan provinsi.
+      provinsi:  [a.state].filter(Boolean).join('|'),
       kabupaten: [a.city, a.county, a.municipality, a.town, a.state_district].filter(Boolean).join('|'),
       kecamatan: [a.city_district, a.district, a.subdistrict, a.municipality, a.suburb, a.village].filter(Boolean).join('|')
     });

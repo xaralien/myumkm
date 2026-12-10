@@ -79,7 +79,8 @@ class Region extends CI_Controller {
         $hasil = $this->region_model->cocokkan(
             $pisah($this->input->get('provinsi', TRUE)),
             $pisah($this->input->get('kabupaten', TRUE)),
-            $pisah($this->input->get('kecamatan', TRUE))
+            $pisah($this->input->get('kecamatan', TRUE)),
+            (string) $this->input->get('iso', TRUE)
         );
 
         $hasil['ok'] = ($hasil['district_id'] !== NULL);
