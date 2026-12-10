@@ -428,3 +428,16 @@ html.hemat-kuota .nt-hero-foto, html.hemat-kuota .banner-kartu img, html.hemat-k
 /* ---- Bukti barang sampai ------------------------------------------- */
 .bukti-sampai { margin-top: 12px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 10px; }
 .bukti-sampai-judul { margin: 0 0 4px; font-weight: 600; }
+
+/* ---- Persetujuan toko ---------------------------------------------- */
+.toko-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.toko-filter a { padding: 5px 12px; border: 1px solid #e5e7eb; border-radius: 999px; font-size: 13px; color: inherit; text-decoration: none; }
+.toko-filter a.is-aktif { background: #111827; border-color: #111827; color: #fff; }
+.toko-alasan { display: block; margin-top: 4px; font-size: 12px; color: #6b7280; max-width: 260px; }
+.toko-tolak { display: inline-block; }
+.toko-tolak summary { list-style: none; display: inline; }
+.toko-tolak summary::-webkit-details-marker { display: none; }
+.toko-tolak .is-bahaya, .link-btn.is-bahaya { color: #b3261e; }
+.toko-tolak[open] form { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; min-width: 220px; }
+.toko-tolak textarea { width: 100%; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; font-size: 13px; }
+.status-toko-banner .btn { margin-top: 8px; }

@@ -272,6 +272,54 @@ class Notifikasi_lib
     }
 
     /** Stok produk menipis setelah terjual. */
+    /* ===================================================== status toko === */
+
+    /** Ke admin: ada toko baru (atau pengajuan ulang) yang perlu diperiksa. */
+    public function toko_baru($store_id, $ulang = FALSE)
+    {
+        $admin = $this->CI->pengaturan_lib->get('wa_admin');
+        $t = $this->CI->db->select('s.name, s.phone, u.name AS pemilik, d.name AS kec, r.name AS kota', FALSE)
+            ->from('stores s')->join('users u', 'u.id = s.user_id', 'left')
+            ->join('districts d', 'd.id = s.district_id', 'left')
+            ->join('regencies r', 'r.id = s.regency_id', 'left')
+            ->where('s.id', (int) $store_id)->get()->row_array();
+        if ( ! $admin || ! $t) {
+            return FALSE;
+        }
+        return $this->wa($admin,
+            ($ulang ? 'Pengajuan ulang toko' : 'Toko baru') . ' menunggu persetujuan:' . "\n"
+            . '- ' . $t['name'] . "\n"
+            . '- Pemilik: ' . ($t['pemilik'] ?: '-') . ' (' . $t['phone'] . ')' . "\n"
+            . '- Wilayah: ' . trim($t['kec'] . ', ' . $t['kota'], ', ') . "\n\n"
+            . 'Periksa: ' . site_url('admin/stores?status=menunggu'), 'toko_baru');
+    }
+
+    /** Ke penjual: tokonya disetujui, ditolak, atau dinonaktifkan. */
+    public function status_toko($store_id, $status, $alasan = NULL)
+    {
+        $t = $this->toko($store_id);
+        if ( ! $t || ! $t['phone']) {
+            return FALSE;
+        }
+        $brand  = $this->CI->pengaturan_lib->get('nama_brand');
+        $alasan = trim((string) $alasan);
+        if ($status === 'aktif') {
+            $isi = 'Selamat! Toko ' . $t['name'] . ' sudah disetujui dan aktif di ' . $brand . '.' . "\n\n"
+                 . 'Mulai tambahkan produkmu: ' . site_url('seller/form');
+        } elseif ($status === 'ditolak') {
+            $isi = 'Pengajuan toko ' . $t['name'] . ' belum bisa kami setujui.'
+                 . ($alasan !== '' ? "\nAlasan: " . $alasan : '') . "\n\n"
+                 . 'Perbaiki profil atau dokumen toko, lalu tekan "Ajukan ulang" di: ' . site_url('seller/profile');
+        } elseif ($status === 'nonaktif') {
+            $isi = 'Toko ' . $t['name'] . ' dinonaktifkan oleh admin ' . $brand . '. Produkmu tidak tampil sementara.'
+                 . ($alasan !== '' ? "\nAlasan: " . $alasan : '') . "\n\n"
+                 . 'Hubungi admin kalau ada pertanyaan.';
+        } else {
+            return FALSE;
+        }
+        return $this->wa($t['phone'], $isi, 'status_toko');
+    }
+
     public function stok_menipis($store_id, array $produk)
     {
         $toko = $this->toko($store_id);

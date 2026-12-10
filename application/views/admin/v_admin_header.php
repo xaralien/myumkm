@@ -103,13 +103,36 @@
   </nav>
 
   <div class="container panel-isi">
-    <?php if (isset($store['is_active']) && ! (int) $store['is_active'] && $me['role'] !== 'admin'): ?>
-      <div class="alert-box alert-warn mb-4" role="status">
-        <strong>Tokomu menunggu persetujuan admin.</strong> Biasanya 1x24 jam. Sementara itu, lengkapi
-        <a href="<?= site_url('seller/profile') ?>">profil toko</a> dan
-        <a href="<?= site_url('seller/legalitas') ?>">dokumen legalitas</a> supaya pemeriksaannya cepat.
-        Produk, pesanan, dan fitur toko lainnya terbuka setelah disetujui.
-      </div>
+    <?php if (isset($store['is_active']) && ! (int) $store['is_active'] && $me['role'] !== 'admin'):
+      $ci_toko = get_instance();
+      $ci_toko->load->model('toko_model');
+      $st_toko = $ci_toko->toko_model->status($store);
+      $alasan_toko = trim((string) (isset($store['status_alasan']) ? $store['status_alasan'] : ''));
+    ?>
+      <?php if ($st_toko === 'ditolak'): ?>
+        <div class="alert-box alert-error mb-4 status-toko-banner" role="status">
+          <strong>Pengajuan tokomu ditolak admin.</strong>
+          <?php if ($alasan_toko !== ''): ?>Alasan: <?= html_escape($alasan_toko) ?>.<?php endif; ?>
+          Perbaiki <a href="<?= site_url('seller/profile') ?>">profil toko</a> atau
+          <a href="<?= site_url('seller/legalitas') ?>">dokumen legalitas</a>, lalu ajukan ulang.
+          <?= form_open('seller/ajukan_ulang') ?>
+            <button type="submit" class="btn btn-primary btn-sm">Ajukan ulang</button>
+          <?= form_close() ?>
+        </div>
+      <?php elseif ($st_toko === 'nonaktif'): ?>
+        <div class="alert-box alert-error mb-4" role="status">
+          <strong>Tokomu dinonaktifkan admin.</strong>
+          <?php if ($alasan_toko !== ''): ?>Alasan: <?= html_escape($alasan_toko) ?>.<?php endif; ?>
+          Produkmu tidak tampil di katalog. Hubungi admin untuk mengaktifkannya kembali.
+        </div>
+      <?php else: ?>
+        <div class="alert-box alert-warn mb-4" role="status">
+          <strong>Tokomu menunggu persetujuan admin.</strong> Biasanya 1x24 jam. Sementara itu, lengkapi
+          <a href="<?= site_url('seller/profile') ?>">profil toko</a> dan
+          <a href="<?= site_url('seller/legalitas') ?>">dokumen legalitas</a> supaya pemeriksaannya cepat.
+          Produk, pesanan, dan fitur toko lainnya terbuka setelah disetujui.
+        </div>
+      <?php endif; ?>
     <?php endif; ?>
     <?php if ($this->session->flashdata('sukses')): ?>
       <div class="alert-box alert-ok mb-4"><?= html_escape($this->session->flashdata('sukses')) ?></div>

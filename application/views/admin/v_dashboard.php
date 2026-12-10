@@ -60,9 +60,19 @@
           <div class="adm-aksi">
             <span class="hint"><?= tgl_id(substr($m['created_at'], 0, 10)) ?></span>
             <a href="<?= site_url('admin/stores/form/' . $m['id']) ?>" class="btn btn-black-hover-outline btn-sm">Periksa</a>
-            <?= form_open('admin/stores/toggle/' . $m['id'], array('class' => 'inline-form')) ?>
+            <?= form_open('admin/stores/setujui/' . $m['id'], array('class' => 'inline-form')) ?>
+              <input type="hidden" name="kembali" value="admin">
               <button type="submit" class="btn btn-primary btn-sm">Setujui</button>
             <?= form_close() ?>
+            <details class="toko-tolak">
+              <summary class="btn btn-outline-danger btn-sm">Tolak</summary>
+              <?= form_open('admin/stores/tolak/' . $m['id']) ?>
+                <input type="hidden" name="kembali" value="admin">
+                <textarea name="alasan" rows="2" maxlength="255" required
+                          placeholder="Alasan penolakan (dikirim ke penjual)"></textarea>
+                <button type="submit" class="btn btn-danger btn-sm">Kirim penolakan</button>
+              <?= form_close() ?>
+            </details>
           </div>
         </div>
       <?php endforeach; ?>

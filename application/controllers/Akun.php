@@ -536,6 +536,10 @@ class Akun extends Member_Controller
                     return redirect('akun/buka_toko');
                 }
 
+                // Kabari admin; gagal kirim WA tidak boleh menggagalkan pendaftaran.
+                $this->load->library('notifikasi_lib');
+                $this->notifikasi_lib->toko_baru($id);
+
                 $this->session->set_flashdata(
                     'sukses',
                     'Toko dibuat dan menunggu persetujuan admin. Sambil menunggu, '

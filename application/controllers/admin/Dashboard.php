@@ -12,10 +12,14 @@ class Dashboard extends Admin_Controller {
     public function index()
     {
         $hari_ini = date('Y-m-d');
+        $this->load->model('toko_model');
+        $pakai_status = $this->toko_model->ada_status();
+        // Sebelum migrasi 36, "menunggu" = semua toko yang belum aktif.
+        $syarat_menunggu = $pakai_status ? array('status_toko' => 'menunggu') : array('is_active' => 0);
 
         $data['angka'] = array(
             'toko_aktif'    => $this->hitung('stores', array('is_active' => 1)),
-            'toko_menunggu' => $this->hitung('stores', array('is_active' => 0)),
+            'toko_menunggu' => $this->hitung('stores', $syarat_menunggu),
             'produk_aktif'  => $this->hitung('products', array('is_active' => 1)),
             'akun'          => $this->hitung('users', array()),
 
@@ -49,7 +53,7 @@ class Dashboard extends Admin_Controller {
             ->join('users u', 'u.id = s.user_id', 'left')
             ->join('districts d', 'd.id = s.district_id', 'left')
             ->join('regencies r', 'r.id = s.regency_id', 'left')
-            ->where('s.is_active', 0)
+            ->where($pakai_status ? array('s.status_toko' => 'menunggu') : array('s.is_active' => 0))
             ->order_by('s.created_at', 'ASC')
             ->limit(10)
             ->get()->result_array();
