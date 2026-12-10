@@ -343,6 +343,10 @@ class Cart_lib
                 'po_hari'       => isset($p['po_hari']) ? (int) $p['po_hari'] : 0,
                 'po_kuota'      => isset($p['po_kuota_harian']) && $p['po_kuota_harian'] !== NULL ? (int) $p['po_kuota_harian'] : NULL,
                 'po_dp_persen'  => isset($p['po_dp_persen']) ? (int) $p['po_dp_persen'] : 0,
+                // Produk custom: pertanyaan yang wajib dijawab pembeli di checkout.
+                'pertanyaan'    => ! empty($p['is_custom']) && ! empty($p['pertanyaan'])
+                                    ? array_values(array_filter((array) json_decode($p['pertanyaan'], TRUE), 'is_string'))
+                                    : array(),
             );
         }
 

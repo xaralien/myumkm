@@ -66,6 +66,31 @@ $v = function ($k, $bawaan = '') use ($product) {
   <p class="hint mb-0">Pembeli memilih tanggal kirim saat checkout. Pesanan ber-DP baru bisa dikirim setelah dilunasi.</p>
 </div>
 
+<?php if (get_instance()->db->field_exists('is_custom', 'products')): ?>
+<?php
+  // Pertanyaan disimpan JSON; di formulir ditampilkan satu per baris.
+  $tanya_awal = '';
+  if ($product && ! empty($product['pertanyaan'])) {
+    $tanya_awal = implode("\n", (array) json_decode($product['pertanyaan'], TRUE));
+  }
+?>
+<div class="form-card">
+  <h3 class="form-card-title">Produk custom</h3>
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" name="is_custom" value="1" id="is_custom"
+           <?= $v('is_custom') ? 'checked' : '' ?>>
+    <label class="form-check-label" for="is_custom">
+      Isi produk ini mengikuti permintaan pembeli (bunga papan, kue tulisan, sablon, undangan)
+    </label>
+  </div>
+  <label class="form-label" for="pertanyaan">Pertanyaan untuk pembeli <span class="hint">(satu per baris, maksimal 5)</span></label>
+  <textarea class="form-control" id="pertanyaan" name="pertanyaan" rows="3" maxlength="500"
+            placeholder="Tulisan di papan&#10;Dari (nama pengirim)&#10;Warna dominan"><?= html_escape(set_value('pertanyaan', $tanya_awal)) ?></textarea>
+  <?= form_error('pertanyaan') ?>
+  <p class="hint mb-0 mt-2">Pembeli wajib menjawab semua pertanyaan ini saat checkout. Jawabannya muncul di detail pesanan dan nota.</p>
+</div>
+<?php endif; ?>
+
 <div class="form-card">
   <h3 class="form-card-title">Harga grosir <span class="hint">(opsional)</span></h3>
   <p class="hint mb-3">Harga per pcs turun otomatis kalau pembeli mengambil banyak. Contoh: beli 10 atau lebih Rp 12.000/pcs.</p>

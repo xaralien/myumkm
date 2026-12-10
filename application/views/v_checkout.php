@@ -257,6 +257,24 @@
                   </span>
                   <strong><?= rupiah($it['line_total']) ?></strong>
                 </div>
+                <?php if ( ! empty($it['pertanyaan'])):
+                  $jawab_post = (array) $this->input->post('jawaban');
+                  $kunci = preg_replace('/[^A-Za-z0-9_-]/', '', (string) $it['key']);
+                ?>
+                  <!-- Produk custom: semua isian wajib, dikirim ke penjual bersama pesanan. -->
+                  <fieldset class="ck-custom">
+                    <legend>Isian untuk <?= html_escape($it['product_name']) ?></legend>
+                    <?php foreach ($it['pertanyaan'] as $i => $tanya):
+                      $id_f = 'jawab_' . $kunci . '_' . $i;
+                      $isi  = isset($jawab_post[$it['key']][$i]) ? (string) $jawab_post[$it['key']][$i] : '';
+                    ?>
+                      <label class="form-label" for="<?= $id_f ?>"><?= html_escape($tanya) ?> *</label>
+                      <textarea class="form-control mb-2" id="<?= $id_f ?>" rows="2" maxlength="500" required
+                                name="jawaban[<?= html_escape($it['key']) ?>][<?= (int) $i ?>]"><?= html_escape($isi) ?></textarea>
+                    <?php endforeach; ?>
+                    <p class="hint mb-0">Periksa ejaannya &mdash; penjual mengerjakan persis seperti yang kamu tulis.</p>
+                  </fieldset>
+                <?php endif; ?>
               <?php endforeach; ?>
 
               <?php if ($k['preorder']['ada']): ?>

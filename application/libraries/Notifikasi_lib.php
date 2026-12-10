@@ -229,12 +229,18 @@ class Notifikasi_lib
         }
 
         if ($toko && $toko['phone']) {
-            $items = $this->CI->db->select('product_name, variant_name, qty')
-                ->where('order_id', (int) $order['id'])->get('order_items')->result_array();
+            $items = $this->CI->db->where('order_id', (int) $order['id'])->get('order_items')->result_array();
             $baris = array();
             foreach ($items as $i) {
                 $baris[] = '- ' . (int) $i['qty'] . 'x ' . $i['product_name']
                     . ($i['variant_name'] ? ' (' . $i['variant_name'] . ')' : '');
+                // Produk custom: isian pembeli ikut dikirim, supaya penjual bisa
+                // langsung mengerjakan tanpa membuka detail pesanan.
+                foreach ( ! empty($i['jawaban']) ? (array) json_decode($i['jawaban'], TRUE) : array() as $jw) {
+                    if (is_array($jw) && isset($jw['t'], $jw['j'])) {
+                        $baris[] = '   ' . $jw['t'] . ': ' . mb_substr($jw['j'], 0, 200);
+                    }
+                }
             }
 
             $penjual = 'Pesanan baru sudah dibayar! ' . $order['order_number'] . "\n"

@@ -130,6 +130,7 @@
           </span>
           <strong><?= rupiah($it['line_total']) ?></strong>
         </div>
+        <?php $this->load->view('parts/jawaban_item', array('it' => $it)); ?>
       <?php endforeach; ?>
       <div class="summary-row mt-2"><span>Ongkir</span><strong><?= rupiah($order['shipping_fee']) ?></strong></div>
       <div class="summary-row summary-total"><span>Total</span><strong><?= rupiah($order['total']) ?></strong></div>

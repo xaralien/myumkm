@@ -67,6 +67,7 @@ class Order_model extends CI_Model
         $d = array(
             'harga_catatan' => isset($it['harga_catatan']) ? $it['harga_catatan'] : NULL,
             'is_preorder'   => ! empty($it['is_preorder']) ? 1 : 0,
+            'jawaban'       => ! empty($it['jawaban']) ? json_encode($it['jawaban'], JSON_UNESCAPED_UNICODE) : NULL,
         );
         return array_intersect_key($d, $ada);
     }
@@ -108,6 +109,8 @@ class Order_model extends CI_Model
             ->get('order_items')->result_array();
         foreach ($rows as &$r) {
             $r['addons'] = $r['addons_json'] ? json_decode($r['addons_json'], TRUE) : array();
+            // Jawaban pembeli untuk produk custom: [{t: pertanyaan, j: jawaban}]
+            $r['jawaban'] = ! empty($r['jawaban']) ? (array) json_decode($r['jawaban'], TRUE) : array();
         }
         return $rows;
     }

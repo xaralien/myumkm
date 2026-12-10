@@ -193,10 +193,36 @@ class Seller extends Seller_Controller
             'po_kuota_harian' => $kuota === '' ? NULL : max(1, min(9999, (int) $kuota)),
             // Hanya pilihan yang ada di formulir - DP 100% bukan DP.
             'po_dp_persen'    => in_array($dp, array(0, 30, 50, 70), TRUE) ? $dp : 0,
+
+            'is_custom'  => $this->input->post('is_custom') ? 1 : 0,
+            'pertanyaan' => ($tanya = $this->pertanyaan_post()) ? json_encode($tanya, JSON_UNESCAPED_UNICODE) : NULL,
         );
 
         $ada = $this->db->list_fields('products');
         return array_intersect_key($d, array_flip($ada));
+    }
+
+    /** Pertanyaan produk custom: satu per baris, tanpa duplikat, maks 5 x 80 huruf. */
+    protected function pertanyaan_post()
+    {
+        $out = array();
+        foreach (preg_split('/\R/u', (string) $this->input->post('pertanyaan', TRUE)) as $b) {
+            $b = trim(preg_replace('/\s+/u', ' ', $b));
+            if ($b !== '' && ! in_array($b, $out, TRUE)) {
+                $out[] = mb_substr($b, 0, 80);
+            }
+        }
+        return array_slice($out, 0, 5);
+    }
+
+    /** WAJIB public - callback form_validation. Toggle custom tanpa pertanyaan ditolak. */
+    public function cek_pertanyaan($str)
+    {
+        if ($this->input->post('is_custom') && ! $this->pertanyaan_post()) {
+            $this->form_validation->set_message('cek_pertanyaan', 'Produk custom perlu minimal satu pertanyaan untuk pembeli.');
+            return FALSE;
+        }
+        return TRUE;
     }
 
     /**
@@ -265,6 +291,7 @@ class Seller extends Seller_Controller
            terhitung. Isi teksnya sendiri tetap dibatasi html_aman(). */
         $this->form_validation->set_rules('description', 'Deskripsi', 'trim|max_length[8000]');
         $this->form_validation->set_rules('stock', 'Stok', 'trim|integer|greater_than_equal_to[0]|less_than_equal_to[99999]');
+        $this->form_validation->set_rules('pertanyaan', 'Pertanyaan', 'callback_cek_pertanyaan');
         $this->form_validation->set_message('greater_than', '{field} harus lebih dari 0.');
         $this->form_validation->set_error_delimiters('<p class="field-error">', '</p>');
 

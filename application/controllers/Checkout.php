@@ -256,6 +256,27 @@ class Checkout extends CI_Controller
             return redirect('checkout' . ($this->langsung ? '?langsung=1' : ''));
         }
 
+        /* Produk custom: semua pertanyaan penjual wajib dijawab. Jawaban
+           ditempel ke baris barangnya; pesanan baru dibuat kalau lengkap. */
+        $jawaban_post = (array) $this->input->post('jawaban', TRUE);
+        foreach ($r['kelompok'] as $sid => $k) {
+            foreach ($k['items'] as $ik => $it) {
+                if (empty($it['pertanyaan'])) {
+                    continue;
+                }
+                $isi = array();
+                foreach ($it['pertanyaan'] as $i => $tanya) {
+                    $j = isset($jawaban_post[$it['key']][$i]) ? trim((string) $jawaban_post[$it['key']][$i]) : '';
+                    if ($j === '') {
+                        $this->session->set_flashdata('error', 'Lengkapi isian untuk ' . $it['product_name'] . ': "' . $tanya . '".');
+                        return $this->index();
+                    }
+                    $isi[] = array('t' => $tanya, 'j' => mb_substr($j, 0, 500));
+                }
+                $r['kelompok'][$sid]['items'][$ik]['jawaban'] = $isi;
+            }
+        }
+
         $akun  = $this->auth_lib->row();
         $phone = $this->normalize_phone($this->input->post('customer_phone', TRUE) ?: $this->input->post('recipient_phone', TRUE));
 

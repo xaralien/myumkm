@@ -88,6 +88,18 @@
     <p>Diproses <?= (int) $proses ?> hari kerja setelah pembayaran diterima. Ongkir dihitung saat checkout.</p>
   </div>
 
+  <?php $tanya_produk = ! empty($p['is_custom']) && ! empty($p['pertanyaan']) ? (array) json_decode($p['pertanyaan'], TRUE) : array(); ?>
+  <?php if ($tanya_produk): ?>
+    <div class="produk-custom-info">
+      <strong>Dibuat sesuai permintaanmu.</strong> Saat checkout kamu mengisi:
+      <ul>
+        <?php foreach ($tanya_produk as $tq): if ( ! is_string($tq)) { continue; } ?>
+          <li><?= html_escape($tq) ?></li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+  <?php endif; ?>
+
   <?php if (! empty($p['description'])): ?>
     <p class="mb-detail-label">Deskripsi</p>
     <div class="mb-deskripsi"><?= html_aman($p['description']) ?></div>

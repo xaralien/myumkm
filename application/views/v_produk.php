@@ -207,6 +207,24 @@ foreach ($addons as $a) {
             </div>
         </div>
 
+        <!-- ==================== PRODUK CUSTOM ==================== -->
+        <?php $tanya_produk = ! empty($p['is_custom']) && ! empty($p['pertanyaan']) ? (array) json_decode($p['pertanyaan'], TRUE) : array(); ?>
+        <?php if ($tanya_produk): ?>
+            <div class="row mt-4">
+                <div class="col-lg-8">
+                    <div class="produk-custom-info">
+                        <strong>Produk ini dibuat sesuai permintaanmu.</strong>
+                        Saat checkout kamu akan diminta mengisi:
+                        <ul>
+                            <?php foreach ($tanya_produk as $tq): if ( ! is_string($tq)) { continue; } ?>
+                                <li><?= html_escape($tq) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+
         <!-- ==================== DESKRIPSI ==================== -->
         <?php if (!empty($p['description'])): ?>
             <div class="row mt-5">
