@@ -191,6 +191,7 @@ $pesanWa = rawurlencode('Halo, saya mau tanya pesanan ' . $order['order_number']
               </span>
               <strong><?= rupiah($it['line_total']) ?></strong>
             </div>
+            <?php $this->load->view('parts/jawaban_item', array('it' => $it)); ?>
           <?php endforeach; ?>
 
           <div class="summary-row mt-3"><span>Subtotal</span><strong><?= rupiah($order['subtotal']) ?></strong></div>

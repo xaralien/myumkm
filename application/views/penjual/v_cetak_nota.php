@@ -15,7 +15,10 @@
       <?php foreach ($o['items'] as $it): ?>
         <tr>
           <td><?= html_escape($it['product_name']) ?><?= $it['variant_name'] ? ' - ' . html_escape($it['variant_name']) : '' ?>
-            <div class="kecil"><?= (int) $it['qty'] ?> x <?= rupiah($it['unit_price']) ?></div></td>
+            <div class="kecil"><?= (int) $it['qty'] ?> x <?= rupiah($it['unit_price']) ?></div>
+            <?php foreach ((array) $it['jawaban'] as $jw): if ( ! is_array($jw)) { continue; } ?>
+              <div class="kecil"><?= html_escape($jw['t'] ?? '') ?>: <strong><?= html_escape($jw['j'] ?? '') ?></strong></div>
+            <?php endforeach; ?></td>
           <td class="k"><?= rupiah($it['line_total']) ?></td>
         </tr>
       <?php endforeach; ?>
