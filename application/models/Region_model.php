@@ -116,6 +116,34 @@ class Region_model extends CI_Model {
         return $this->db->where('code', self::ISO_PROVINSI[$m[1]])->get('provinces')->row_array() ?: NULL;
     }
 
+    /** Kota yang memuat kecamatan bernama sama persis - hanya kalau kotanya tunggal. */
+    protected function kota_dari_kecamatan(array $kota, array $kecamatan)
+    {
+        if ( ! $kota || ! $kecamatan) {
+            return NULL;
+        }
+        $per_id = array_column($kota, NULL, 'id');
+        $semua  = $this->db->select('id, regency_id, name')
+            ->where_in('regency_id', array_keys($per_id))->get('districts')->result_array();
+
+        foreach ($kecamatan as $k) {
+            $k = str_replace(' ', '', $this->samakan($k));
+            if ($k === '') {
+                continue;
+            }
+            $kena = array();
+            foreach ($semua as $d) {
+                if (str_replace(' ', '', $this->samakan($d['name'])) === $k) {
+                    $kena[(int) $d['regency_id']] = TRUE;
+                }
+            }
+            if (count($kena) === 1) {
+                return $per_id[key($kena)];
+            }
+        }
+        return NULL;
+    }
+
     /** Kota/kabupaten yang namanya cocok di seluruh Indonesia - hanya kalau hasilnya tunggal. */
     protected function kota_se_indonesia(array $kandidat)
     {
@@ -141,7 +169,7 @@ class Region_model extends CI_Model {
     }
 
     /** Cari satu baris yang namanya cocok, dari daftar kandidat. */
-    protected function cari_cocok(array $baris, array $kandidat)
+    protected function cari_cocok(array $baris, array $kandidat, $longgar = TRUE)
     {
         $rapi = array();
         foreach ($baris as $b) {
@@ -167,6 +195,10 @@ class Region_model extends CI_Model {
             if ($k !== '' && isset($rapat[$k])) {
                 return $rapat[$k];
             }
+        }
+
+        if ( ! $longgar) {
+            return NULL;
         }
 
         /* Tahap 2: salah satu memuat yang lain - untuk kasus seperti
@@ -238,8 +270,23 @@ class Region_model extends CI_Model {
         $out['province_id']   = (int) $p['id'];
         $out['province_name'] = $p['name'];
 
+        /* Kota/kabupaten, dari yang paling pasti:
+           1. nama kota dari peta sama persis dengan daftar;
+           2. kecamatannya hanya ada di SATU kota dalam provinsi ini -
+              di Jakarta, OSM sering mengirim "Jakarta" saja sebagai kota,
+              padahal kecamatannya (mis. "Makasar") jelas di Jakarta Timur;
+           3. pencocokan longgar ("memuat"), tanpa kandidat yang isinya
+              hanya nama provinsi - "Jakarta" memuat semua "Jakarta ...". */
         if ( ! $r) {
-            $r = $this->cari_cocok($this->regencies($p['id']), $kabupaten);
+            $kota = $this->regencies($p['id']);
+            $r = $this->cari_cocok($kota, $kabupaten, FALSE)
+                ?: $this->kota_dari_kecamatan($kota, $kecamatan);
+            if ( ! $r) {
+                $nama_prov = $this->samakan($p['name']);
+                $r = $this->cari_cocok($kota, array_values(array_filter($kabupaten, function ($x) use ($nama_prov) {
+                    return $this->samakan($x) !== $nama_prov;
+                })));
+            }
         }
         if ( ! $r) {
             return $out;
