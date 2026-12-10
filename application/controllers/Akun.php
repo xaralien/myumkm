@@ -401,6 +401,19 @@ class Akun extends Member_Controller
             'address' => trim((string) $this->input->post('address', TRUE)) ?: NULL,
         );
 
+        /* Titik peta. Hanya disimpan kalau kolomnya sudah ada (migrasi 37)
+           dan angkanya masuk akal; titik kosong/rusak disimpan NULL, supaya
+           halaman tidak menampilkan titik yang salah. */
+        if ($this->db->field_exists('latitude', 'users')) {
+            $lat = trim((string) $this->input->post('latitude'));
+            $lng = trim((string) $this->input->post('longitude'));
+            $ok  = is_numeric($lat) && is_numeric($lng)
+                && abs((float) $lat) <= 90 && abs((float) $lng) <= 180
+                && ((float) $lat != 0 || (float) $lng != 0);
+            $u['latitude']  = $ok ? round((float) $lat, 7) : NULL;
+            $u['longitude'] = $ok ? round((float) $lng, 7) : NULL;
+        }
+
         // Wilayah opsional, tapi kalau diisi harus kecamatan yang benar-benar ada.
         $dis = (int) $this->input->post('district_id');
         if ($dis) {

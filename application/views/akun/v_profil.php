@@ -110,6 +110,12 @@
           sendiri. Hasilnya perkiraan; kamu tetap bisa mengubahnya.
         </p>
         <div id="petaAlamat" class="peta-toko"></div>
+        <!-- Titik yang dipilih di peta; tanpa ini titiknya hilang setelah
+             disimpan dan halaman menebak ulang dari teks alamat. -->
+        <input type="hidden" name="latitude" id="inputLat"
+               value="<?= isset($akun['latitude']) && $akun['latitude'] !== NULL ? html_escape($akun['latitude']) : '' ?>">
+        <input type="hidden" name="longitude" id="inputLng"
+               value="<?= isset($akun['longitude']) && $akun['longitude'] !== NULL ? html_escape($akun['longitude']) : '' ?>">
         <div class="peta-aksi">
           <button type="button" class="btn btn-black-hover-outline btn-sm" id="btnLokasiSaya">
             Gunakan lokasi saya
@@ -174,6 +180,8 @@
     info: 'petaInfo',
     cari: 'btnCariAlamat',
     lokasiSaya: 'btnLokasiSaya',
+    lat: 'inputLat',
+    lng: 'inputLng',
     urlCocok: '<?= site_url('region/cocok') ?>'
   };
 </script>
