@@ -514,6 +514,23 @@ class Seller extends Seller_Controller
         $this->render('seller/v_profile', $data);
     }
 
+    /** POST seller/ajukan_ulang - toko yang ditolak minta diperiksa lagi. */
+    public function ajukan_ulang()
+    {
+        if ($this->input->method() !== 'post') {
+            show_404();
+        }
+        $this->load->model('toko_model');
+        if ($this->toko_model->ubah_status($this->store['id'], 'menunggu', NULL, 'ditolak')) {
+            $this->load->library('notifikasi_lib');
+            $this->notifikasi_lib->toko_baru($this->store['id'], TRUE);
+            $this->session->set_flashdata('sukses', 'Pengajuan dikirim ulang. Admin akan memeriksanya kembali.');
+        } else {
+            $this->session->set_flashdata('info', 'Tokomu tidak sedang berstatus ditolak.');
+        }
+        return redirect('seller/profile');
+    }
+
     public function update_profile()
     {
         $this->load->model('toko_model');

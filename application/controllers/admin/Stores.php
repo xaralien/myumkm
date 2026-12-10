@@ -8,7 +8,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  *   GET  admin/stores            daftar
  *   GET  admin/stores/form/{id}  form tambah/ubah
  *   POST admin/stores/save
- *   POST admin/stores/toggle/{id}
+ *   POST admin/stores/toggle/{id}        (lama; aktif -> nonaktif, lainnya -> setujui)
+ *   POST admin/stores/setujui/{id}
+ *   POST admin/stores/tolak/{id}         alasan wajib
+ *   POST admin/stores/nonaktifkan/{id}   alasan opsional
  */
 class Stores extends Admin_Controller {
 
@@ -16,10 +19,24 @@ class Stores extends Admin_Controller {
     {
         parent::__construct();
         $this->load->model('region_model');
+        $this->load->model('toko_model');
+        $this->load->library('notifikasi_lib');
     }
 
     public function index()
     {
+        $status = (string) $this->input->get('status', TRUE);
+        if ( ! isset(Toko_model::LABEL_STATUS[$status])) {
+            $status = '';
+        }
+        if ($status !== '') {
+            if ($this->toko_model->ada_status()) {
+                $this->db->where('s.status_toko', $status);
+            } else {
+                $this->db->where('s.is_active', $status === 'aktif' ? 1 : 0);
+            }
+        }
+        $data['filter'] = $status;
         $data['stores'] = $this->db
             ->select('s.*, u.email, u.is_active AS user_active,
                       d.name AS district_name, r.name AS regency_name, p.name AS province_name', FALSE)
@@ -128,6 +145,12 @@ class Stores extends Admin_Controller {
         if ($id) {
             $this->db->where('id', $id)->update('stores', $data);
         } else {
+            // Toko yang dibuat admin sendiri langsung dianggap disetujui.
+            $data['is_active'] = 1;
+            if ($this->toko_model->ada_status()) {
+                $data['status_toko'] = 'aktif';
+                $data['status_at']   = date('Y-m-d H:i:s');
+            }
             $this->db->insert('stores', $data);
         }
 
@@ -142,22 +165,80 @@ class Stores extends Admin_Controller {
         return redirect('admin/stores');
     }
 
+    /** Tombol lama di dashboard/daftar: aktif -> nonaktifkan, lainnya -> setujui. */
     public function toggle($id)
     {
+        $store = $this->ambil($id);
+        return $this->toko_model->status($store) === 'aktif'
+            ? $this->nonaktifkan($id)
+            : $this->setujui($id);
+    }
+
+    public function setujui($id)
+    {
+        $store = $this->ambil($id);
+        if ($this->toko_model->status($store) === 'aktif') {
+            $this->session->set_flashdata('info', 'Toko ini sudah aktif.');
+            return $this->kembali();
+        }
+        $this->toko_model->ubah_status($store['id'], 'aktif');
+        $this->notifikasi_lib->status_toko($store['id'], 'aktif');
+
+        /* Akun pemiliknya tidak pernah ikut dikunci/dibuka di sini. Satu akun
+           juga dipakai belanja - menutup toko tidak boleh sekaligus mengunci
+           orangnya dari riwayat pesanannya sendiri. */
+        $this->session->set_flashdata('sukses', 'Toko ' . $store['name'] . ' disetujui. Penjual sudah dikabari lewat WhatsApp.');
+        return $this->kembali();
+    }
+
+    public function tolak($id)
+    {
+        $store  = $this->ambil($id);
+        $alasan = trim((string) $this->input->post('alasan', TRUE));
+        if ($alasan === '') {
+            $this->session->set_flashdata('error', 'Tulis alasan penolakan supaya penjual tahu apa yang harus diperbaiki.');
+            return $this->kembali();
+        }
+        if ($this->toko_model->status($store) === 'aktif') {
+            $this->session->set_flashdata('error', 'Toko yang sudah aktif tidak bisa ditolak. Pakai "Nonaktifkan".');
+            return $this->kembali();
+        }
+        $this->toko_model->ubah_status($store['id'], 'ditolak', $alasan);
+        $this->notifikasi_lib->status_toko($store['id'], 'ditolak', $alasan);
+
+        $this->session->set_flashdata('sukses', 'Pengajuan toko ' . $store['name'] . ' ditolak. Alasannya dikirim ke penjual.');
+        return $this->kembali();
+    }
+
+    public function nonaktifkan($id)
+    {
+        $store  = $this->ambil($id);
+        $alasan = trim((string) $this->input->post('alasan', TRUE));
+        $this->toko_model->ubah_status($store['id'], 'nonaktif', $alasan !== '' ? $alasan : NULL);
+        $this->notifikasi_lib->status_toko($store['id'], 'nonaktif', $alasan);
+
+        $this->session->set_flashdata('sukses', 'Toko dinonaktifkan. Produknya hilang dari katalog.');
+        return $this->kembali();
+    }
+
+    protected function ambil($id)
+    {
+        if ($this->input->method() !== 'post') {
+            show_404();
+        }
         $store = $this->db->where('id', (int) $id)->get('stores')->row_array();
         if ( ! $store) { show_404(); }
+        return $store;
+    }
 
-        $baru = $store['is_active'] ? 0 : 1;
-        $this->db->where('id', $store['id'])->update('stores', array('is_active' => $baru));
-
-        /* Akun pemiliknya TIDAK ikut dinonaktifkan. Dulu akun hanya untuk
-           berjualan, jadi keduanya disamakan. Sekarang satu akun juga dipakai
-           belanja - menutup toko tidak boleh sekaligus mengunci orangnya
-           dari riwayat pesanannya sendiri. */
-
-        $this->session->set_flashdata('sukses',
-            $baru ? 'Toko diaktifkan.' : 'Toko dinonaktifkan. Produknya hilang dari katalog.');
-        return redirect('admin/stores');
+    /** Kembali ke halaman asal (dashboard atau daftar toko), hanya di situs ini. */
+    protected function kembali()
+    {
+        $ke = (string) $this->input->post('kembali', TRUE);
+        if ( ! preg_match('#^admin(/[a-z0-9_/?=&-]*)?$#i', $ke)) {
+            $ke = 'admin/stores';
+        }
+        return redirect($ke);
     }
 
     /* ------------------------------------------------------------------ */

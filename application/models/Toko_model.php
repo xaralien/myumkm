@@ -78,7 +78,7 @@ class Toko_model extends CI_Model {
                lewat akun Duitku platform - toko palsu yang langsung bisa
                berjualan adalah risiko nyata. */
             'is_active' => 0,
-        )));
+        ), $this->ada_status() ? array('status_toko' => 'menunggu', 'status_at' => date('Y-m-d H:i:s')) : array()));
 
         $this->db->db_debug = $debug;
 
@@ -86,5 +86,62 @@ class Toko_model extends CI_Model {
            uq_stores_user: orang lain mengambil nama yang sama di detik yang
            sama, atau tombol ditekan dua kali. */
         return $ok ? (int) $this->db->insert_id() : FALSE;
+    }
+
+    /* ========================================================= status === */
+
+    const LABEL_STATUS = array(
+        'menunggu' => 'Menunggu persetujuan',
+        'aktif'    => 'Aktif',
+        'ditolak'  => 'Ditolak',
+        'nonaktif' => 'Dinonaktifkan',
+    );
+
+    /** Kolom dari 36_status_toko.sql sudah ada? */
+    public function ada_status()
+    {
+        static $ada = NULL;
+        if ($ada === NULL) {
+            $ada = $this->db->field_exists('status_toko', 'stores');
+        }
+        return $ada;
+    }
+
+    /**
+     * Status persetujuan sebuah baris toko. Sebelum migrasi 36 dijalankan,
+     * diturunkan dari is_active: nonaktif dianggap menunggu (perilaku lama).
+     */
+    public function status(array $toko)
+    {
+        if ( ! empty($toko['status_toko'])) {
+            return $toko['status_toko'];
+        }
+        return ! empty($toko['is_active']) ? 'aktif' : 'menunggu';
+    }
+
+    /**
+     * Ganti status toko. is_active selalu disamakan: hanya 'aktif' yang
+     * tampil & bisa berjualan.
+     *
+     * @param string|NULL $dari kalau diisi, hanya berubah kalau status
+     *                          sekarang sama (mencegah dua admin menimpa)
+     * @return bool TRUE kalau berubah
+     */
+    public function ubah_status($id, $status, $alasan = NULL, $dari = NULL)
+    {
+        if ( ! isset(self::LABEL_STATUS[$status])) {
+            return FALSE;
+        }
+        $data = array('is_active' => $status === 'aktif' ? 1 : 0);
+        if ($this->ada_status()) {
+            $data['status_toko']   = $status;
+            $data['status_alasan'] = ($alasan !== NULL && trim($alasan) !== '') ? mb_substr(trim($alasan), 0, 255) : NULL;
+            $data['status_at']     = date('Y-m-d H:i:s');
+            if ($dari !== NULL) {
+                $this->db->where('status_toko', $dari);
+            }
+        }
+        $this->db->where('id', (int) $id)->update('stores', $data);
+        return $this->db->affected_rows() > 0;
     }
 }

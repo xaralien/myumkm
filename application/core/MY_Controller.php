@@ -126,8 +126,19 @@ class Seller_Controller extends CI_Controller {
            admin menyetujui, supaya admin memeriksa toko sebelum ada apa pun
            yang dijual atau dijanjikan ke pembeli. */
         if ( ! (int) $this->store['is_active'] && ! $this->boleh_saat_menunggu()) {
-            $pesan = 'Tokomu masih menunggu persetujuan admin (biasanya 1x24 jam). '
-                   . 'Sementara itu, lengkapi profil toko dan dokumen legalitas.';
+            $this->load->model('toko_model');
+            $status = $this->toko_model->status($this->store);
+            $alasan = trim((string) (isset($this->store['status_alasan']) ? $this->store['status_alasan'] : ''));
+            if ($status === 'ditolak') {
+                $pesan = 'Pengajuan tokomu ditolak admin' . ($alasan !== '' ? ': ' . $alasan : '.') . ' '
+                       . 'Perbaiki profil atau dokumen toko, lalu tekan "Ajukan ulang".';
+            } elseif ($status === 'nonaktif') {
+                $pesan = 'Tokomu dinonaktifkan admin' . ($alasan !== '' ? ': ' . $alasan : '.') . ' '
+                       . 'Hubungi admin untuk mengaktifkannya kembali.';
+            } else {
+                $pesan = 'Tokomu masih menunggu persetujuan admin (biasanya 1x24 jam). '
+                       . 'Sementara itu, lengkapi profil toko dan dokumen legalitas.';
+            }
             if ($this->input->is_ajax_request()) {
                 $this->output->set_status_header(403)->set_content_type('application/json')
                      ->set_output(json_encode(array('ok' => FALSE, 'pesan' => $pesan)))->_display();
@@ -142,7 +153,7 @@ class Seller_Controller extends CI_Controller {
     protected function boleh_saat_menunggu()
     {
         $boleh = array(
-            'seller'    => array('profile', 'update_profile', 'notif', 'inbox_json'),
+            'seller'    => array('profile', 'update_profile', 'notif', 'inbox_json', 'ajukan_ulang'),
             'legalitas' => array('index', 'simpan', 'berkas'),
         );
         $kelas  = strtolower($this->router->fetch_class());
